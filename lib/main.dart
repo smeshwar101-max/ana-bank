@@ -1,375 +1,35 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const AnaBankApp());
 }
 
-class AgentAccount {
-  final int id;
-  final String name;
-  final String businessName;
-  final String phone;
-  double balance;
-  double commission;
-
-  AgentAccount({
-    required this.id,
-    required this.name,
-    required this.businessName,
-    required this.phone,
-    required this.balance,
-    required this.commission,
-  });
-}
-
-class TransactionRecord {
-  final String category;
-  final String title;
-  final String reference;
-  final double amount;
-  final double commission;
-  final String status;
-  final String time;
-
-  TransactionRecord({
-    required this.category,
-    required this.title,
-    required this.reference,
-    required this.amount,
-    required this.commission,
-    required this.status,
-    required this.time,
-  });
-}
-
-class TransferRecord {
-  final String trnNumber;
-  final String service;
-  final String senderName;
-  final String senderPhone;
-  final String receiverName;
-  final String receiverPhone;
-  final double amount;
-  final double commission;
-  String status;
-
-  TransferRecord({
-    required this.trnNumber,
-    required this.service,
-    required this.senderName,
-    required this.senderPhone,
-    required this.receiverName,
-    required this.receiverPhone,
-    required this.amount,
-    required this.commission,
-    this.status = 'pending',
-  });
-}
-
-class WalletItem {
-  final int id;
-  final String name;
-  final String kind;
-
-  const WalletItem({required this.id, required this.name, required this.kind});
-}
-
-class ServiceItem {
-  final String id;
-  final String title;
-  final IconData icon;
-  final String route;
-
-  const ServiceItem({
-    required this.id,
-    required this.title,
-    required this.icon,
-    required this.route,
-  });
-}
-
-class AnaBankApp extends StatefulWidget {
+class AnaBankApp extends StatelessWidget {
   const AnaBankApp({super.key});
 
   @override
-  State<AnaBankApp> createState() => _AnaBankAppState();
-}
-
-class _AnaBankAppState extends State<AnaBankApp> {
-  bool isDark = false;
-  bool showBalance = true;
-  bool showCommission = true;
-  int balanceSlide = 0;
-  int navIndex = 0;
-  String activeSubRoute = 'home';
-
-  String walletMode = 'deposit';
-  WalletItem? selectedWallet;
-  bool newWithdrawalActive = false;
-  bool newWithdrawLocked = false;
-  final TextEditingController wAccCtrl = TextEditingController();
-  final TextEditingController wAmtCtrl = TextEditingController();
-  final TextEditingController wNoteCtrl = TextEditingController();
-  final TextEditingController wOtpCtrl = TextEditingController();
-
-  String transferService = 'ياه موني';
-  final TextEditingController rPhoneCtrl = TextEditingController();
-  final TextEditingController rNameCtrl = TextEditingController();
-  final TextEditingController sPhoneCtrl = TextEditingController();
-  final TextEditingController sNameCtrl = TextEditingController();
-  final TextEditingController sAmtCtrl = TextEditingController();
-
-  final TextEditingController dNumCtrl = TextEditingController();
-  final TextEditingController dOtpCtrl = TextEditingController();
-  TransferRecord? disburseFound;
-  String disburseDocLabel = '';
-
-  final TextEditingController eNumCtrl = TextEditingController();
-  final TextEditingController eRecNameCtrl = TextEditingController();
-  final TextEditingController eRecPhoneCtrl = TextEditingController();
-  TransferRecord? editFound;
-
-  final AgentAccount agent = AgentAccount(
-    id: 1,
-    name: 'صادق أحمد مشوار',
-    businessName: 'أنا بنك - الوكيل الرئيسي',
-    phone: '777777777',
-    balance: 150000,
-    commission: 12500,
-  );
-
-  final Map<String, String> contacts = {
-    '777777777': 'أحمد حسن علي',
-    '711223344': 'محمد علي صالح',
-  };
-
-  final Map<String, TransferRecord> transfersMap = {};
-
-  final List<WalletItem> wallets = const [
-    WalletItem(id: 1, name: 'ياه موني', kind: 'wallet'),
-    WalletItem(id: 2, name: 'علاء الدين', kind: 'wallet'),
-    WalletItem(id: 3, name: 'أنا بنك', kind: 'wallet'),
-    WalletItem(id: 4, name: 'كاش', kind: 'wallet'),
-    WalletItem(id: 5, name: 'بنك اليمن والكويت', kind: 'bank'),
-    WalletItem(id: 6, name: 'بنك التضامن', kind: 'bank'),
-    WalletItem(id: 7, name: 'كاك بنك', kind: 'bank'),
-  ];
-
-  final List<ServiceItem> services = const [
-    ServiceItem(
-      id: 'transfers',
-      title: 'إرسال وصرف حوالة',
-      icon: Icons.swap_horiz_rounded,
-      route: 'transfers',
-    ),
-    ServiceItem(
-      id: 'wallet',
-      title: 'إيداع وسحب',
-      icon: Icons.account_balance_wallet_rounded,
-      route: 'wallet',
-    ),
-    ServiceItem(
-      id: 'recharge',
-      title: 'شحن رصيد',
-      icon: Icons.phone_android_rounded,
-      route: 'recharge',
-    ),
-    ServiceItem(
-      id: 'payments',
-      title: 'المدفوعات',
-      icon: Icons.payment_rounded,
-      route: 'payments',
-    ),
-    ServiceItem(
-      id: 'anabank',
-      title: 'أنا بنك',
-      icon: Icons.account_balance_rounded,
-      route: 'anabank',
-    ),
-    ServiceItem(
-      id: 'loans',
-      title: 'القروض والايلون',
-      icon: Icons.monetization_on_rounded,
-      route: 'loans',
-    ),
-    ServiceItem(
-      id: 'personal',
-      title: 'خدماتي الشخصية',
-      icon: Icons.grid_view_rounded,
-      route: 'personal',
-    ),
-    ServiceItem(
-      id: 'entertainment',
-      title: 'الترفيه',
-      icon: Icons.sports_esports_rounded,
-      route: 'entertainment',
-    ),
-    ServiceItem(
-      id: 'registration',
-      title: 'تسجيل وتوثيق حساب',
-      icon: Icons.how_to_reg_rounded,
-      route: 'registration',
-    ),
-  ];
-
-  final List<ServiceItem> personalServices = const [
-    ServiceItem(
-      id: 'exchange',
-      title: 'مصارفة',
-      icon: Icons.currency_exchange_rounded,
-      route: 'exchange',
-    ),
-    ServiceItem(
-      id: 'gold',
-      title: 'منصة الذهب',
-      icon: Icons.workspace_premium_rounded,
-      route: 'gold',
-    ),
-    ServiceItem(
-      id: 'atm',
-      title: 'سحب صراف (حد 30,000)',
-      icon: Icons.atm_rounded,
-      route: 'atm',
-    ),
-    ServiceItem(
-      id: 'wasel',
-      title: 'خدمات واصل',
-      icon: Icons.rocket_launch_rounded,
-      route: 'wasel',
-    ),
-    ServiceItem(
-      id: 'request',
-      title: 'طلب أموال',
-      icon: Icons.call_received_rounded,
-      route: 'request',
-    ),
-    ServiceItem(
-      id: 'merchant',
-      title: 'دفع مشتريات',
-      icon: Icons.storefront_rounded,
-      route: 'merchant',
-    ),
-    ServiceItem(
-      id: 'bank_tr',
-      title: 'تحويل لحساب بنكي',
-      icon: Icons.account_balance_rounded,
-      route: 'bank_tr',
-    ),
-    ServiceItem(
-      id: 'agent_tr',
-      title: 'تحويل لحساب وكيل',
-      icon: Icons.handshake_rounded,
-      route: 'agent_tr',
-    ),
-  ];
-
-  final List<TransactionRecord> transactions = [
-    TransactionRecord(
-      category: 'transfer',
-      title: 'إرسال حوالة (ياه موني) إلى أحمد حسن علي',
-      reference: 'TRN-900101',
-      amount: 20000,
-      commission: 400,
-      status: 'مكتملة',
-      time: '06/12/2026 20:00',
-    ),
-  ];
-
-  final GlobalKey<NavigatorState> _navKey = GlobalKey<NavigatorState>();
-
-  @override
-  void dispose() {
-    wAccCtrl.dispose();
-    wAmtCtrl.dispose();
-    wNoteCtrl.dispose();
-    wOtpCtrl.dispose();
-    rPhoneCtrl.dispose();
-    rNameCtrl.dispose();
-    sPhoneCtrl.dispose();
-    sNameCtrl.dispose();
-    sAmtCtrl.dispose();
-    dNumCtrl.dispose();
-    dOtpCtrl.dispose();
-    eNumCtrl.dispose();
-    eRecNameCtrl.dispose();
-    eRecPhoneCtrl.dispose();
-    super.dispose();
-  }
-
-  String _fmtYer(double v) {
-    final intVal = v.round().toString();
-    final buf = StringBuffer();
-    for (int i = 0; i < intVal.length; i++) {
-      if (i > 0 && (intVal.length - i) % 3 == 0) buf.write(',');
-      buf.write(intVal[i]);
-    }
-    return '${buf.toString()} ر.ي';
-  }
-
-  String _cleanYemeniPhone(String raw) {
-    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.isEmpty || !digits.startsWith('7')) return '';
-    return digits.length > 9 ? digits.substring(0, 9) : digits;
-  }
-
-  void _pushTx(
-    String category,
-    String title,
-    String ref,
-    double amount,
-    double comm, {
-    String status = 'مكتملة',
-  }) {
-    final now = DateTime.now();
-    final timeStr =
-        '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year} ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
-    transactions.insert(
-      0,
-      TransactionRecord(
-        category: category,
-        title: title,
-        reference: ref,
-        amount: amount,
-        commission: comm,
-        status: status,
-        time: timeStr,
-      ),
-    );
-  }
-
-  void _showSnack(String msg, {bool isError = false}) {
-    final ctx = _navKey.currentContext;
-    if (ctx == null) return;
-    ScaffoldMessenger.of(ctx).showSnackBar(
-      SnackBar(
-        content: Text(msg, textDirection: TextDirection.rtl),
-        backgroundColor: isError
-            ? const Color(0xFFDC2626)
-            : const Color(0xFF0D3A66),
-      ),
-    );
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final bgColor = isDark ? const Color(0xFF07192C) : const Color(0xFFE9EFF6);
-    final cardColor = isDark ? const Color(0xFF0D243E) : Colors.white;
-    final textColor = isDark
-        ? const Color(0xFFF8FAFC)
-        : const Color(0xFF0B2D52);
-    final mutedColor = isDark
-        ? const Color(0xFF9FB3C8)
-        : const Color(0xFF4A6582);
-
     return MaterialApp(
-      navigatorKey: _navKey,
+      title: 'Ana Bank',
       debugShowCheckedModeBanner: false,
-      title: 'أنا بنك - Ana Bank',
       theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF0F2B46),
+          primary: const Color(0xFF0F2B46),
+          secondary: const Color(0xFFC59B27),
+        ),
         useMaterial3: true,
-        brightness: isDark ? Brightness.dark : Brightness.light,
-        colorSchemeSeed: const Color(0xFF0D3A66),
-        scaffoldBackgroundColor: bgColor,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF0F2B46),
+          foregroundColor: Colors.white,
+          centerTitle: true,
+        ),
       ),
       builder: (context, child) {
         return Directionality(
@@ -377,30 +37,1369 @@ class _AnaBankAppState extends State<AnaBankApp> {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: Scaffold(
-        body: _buildBody(cardColor, textColor, mutedColor),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: navIndex,
-          onDestinationSelected: (idx) {
-            setState(() {
-              navIndex = idx;
-              activeSubRoute = idx == 0
-                  ? 'home'
-                  : (idx == 1 ? 'transactions' : 'settings');
-            });
-          },
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_rounded),
-              label: 'الرئيسية',
+      home: const LoginScreen(),
+    );
+  }
+}
+
+/// الشبكات المعتمدة لإرسال وصرف الحوالات
+const List<String> kRemittanceNetworks = [
+  'ياه موني',
+  'حزمي تحويل',
+  'اتش بي فاست',
+  'النجم',
+  'الامتياز',
+  'المميز اكس برس',
+  'الاكوع موني',
+];
+
+const List<String> kCurrencies = ['ريال يمني (YER)', 'ريال سعودي (SAR)', 'دولار أمريكي (USD)'];
+
+class RemittanceRecord {
+  final String code;
+  final String network;
+  final String senderName;
+  final String senderPhone;
+  String receiverName;
+  final String receiverPhone;
+  final double amount;
+  final String currency;
+  final DateTime createdAt;
+  bool isPaid;
+  DateTime? paidAt;
+  String? receiverDocumentPath;
+
+  RemittanceRecord({
+    required this.code,
+    required this.network,
+    required this.senderName,
+    required this.senderPhone,
+    required this.receiverName,
+    required this.receiverPhone,
+    required this.amount,
+    required this.currency,
+    required this.createdAt,
+    this.isPaid = false,
+    this.paidAt,
+    this.receiverDocumentPath,
+  });
+}
+
+class AccountTransaction {
+  final String reference;
+  final String type; // إيداع | سحب | إرسال حوالة | صرف حوالة
+  final String accountOrCode;
+  final String partyName;
+  final double amount;
+  final String currency;
+  final String note;
+  final DateTime dateTime;
+
+  AccountTransaction({
+    required this.reference,
+    required this.type,
+    required this.accountOrCode,
+    required this.partyName,
+    required this.amount,
+    required this.currency,
+    required this.note,
+    required this.dateTime,
+  });
+}
+
+/// التحقق من الاسم الرباعي بحيث تكون كل فاصلة (، أو ,) تفصل بين اسمين (4 أجزاء إجبارية)
+String? validateQuadName(String? value, String fieldLabel) {
+  if (value == null || value.trim().isEmpty) {
+    return 'يرجى إدخال الاسم الرباعي لـ$fieldLabel مفصولاً بفاصلة (،)';
+  }
+  final normalized = value.replaceAll(',', '،');
+  final rawSegments = normalized.split('،');
+
+  if (rawSegments.length != 4) {
+    return 'يجب كتابة 4 أسماء مفصولة بـ 3 فواصل لـ$fieldLabel (مثال: أحمد، محمد، علي، صالح)';
+  }
+
+  for (int i = 0; i < rawSegments.length; i++) {
+    final part = rawSegments[i].trim();
+    if (part.isEmpty || part.length < 2) {
+      return 'الاسم رقم ${i + 1} في حقل $fieldLabel غير مكتمل (حرفان على الأقل)';
+    }
+  }
+  return null;
+}
+
+/// شاشة تسجيل الدخول السريعة للموظف / الوكيل
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _userCtrl = TextEditingController(text: 'admin');
+  final _passCtrl = TextEditingController(text: '1234');
+  bool _obscure = true;
+
+  @override
+  void dispose() {
+    _userCtrl.dispose();
+    _passCtrl.dispose();
+    super.dispose();
+  }
+
+  void _login() {
+    if (_userCtrl.text.trim().isEmpty || _passCtrl.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('يرجى إدخال اسم المستخدم وكلمة المرور')),
+      );
+      return;
+    }
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => DashboardScreen(agentName: _userCtrl.text.trim()),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF4F6F9),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Card(
+            elevation: 3,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 82,
+                    height: 82,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0F2B46),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.account_balance, color: Color(0xFFC59B27), size: 34),
+                        SizedBox(height: 4),
+                        Text(
+                          'ANA BANK',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'انا بنك - ANA BANK',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF0F2B46),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'نظام الحوالات والخدمات المصرفية',
+                    style: TextStyle(color: Colors.grey),
+                  ),
+                  const SizedBox(height: 24),
+                  TextField(
+                    controller: _userCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'اسم المستخدم / رمز الوكيل',
+                      prefixIcon: Icon(Icons.person),
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: _passCtrl,
+                    obscureText: _obscure,
+                    decoration: InputDecoration(
+                      labelText: 'كلمة المرور',
+                      prefixIcon: const Icon(Icons.lock),
+                      border: const OutlineInputBorder(),
+                      suffixIcon: IconButton(
+                        icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+                        onPressed: () => setState(() => _obscure = !_obscure),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: FilledButton(
+                      onPressed: _login,
+                      child: const Text('تسجيل الدخول', style: TextStyle(fontSize: 16)),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            NavigationDestination(
-              icon: Icon(Icons.receipt_long_rounded),
-              label: 'معاملاتي',
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// نموذج بيانات السند الموحد
+class VoucherData {
+  final String title;
+  final String reference;
+  final DateTime dateTime;
+  final Map<String, String> fields;
+  final bool showReceiverSignatureAndPhone;
+  final String? defaultReceiverPhone;
+
+  VoucherData({
+    required this.title,
+    required this.reference,
+    required this.dateTime,
+    required this.fields,
+    this.showReceiverSignatureAndPhone = false,
+    this.defaultReceiverPhone,
+  });
+}
+
+/// شاشة عرض وطباعة السند بشعار ANA BANK
+class VoucherScreen extends StatefulWidget {
+  final VoucherData voucher;
+
+  const VoucherScreen({super.key, required this.voucher});
+
+  @override
+  State<VoucherScreen> createState() => _VoucherScreenState();
+}
+
+class _VoucherScreenState extends State<VoucherScreen> {
+  late final TextEditingController _receiverPhoneCtrl;
+  final TextEditingController _receiverSignatureCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _receiverPhoneCtrl = TextEditingController(
+      text: widget.voucher.defaultReceiverPhone ?? '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _receiverPhoneCtrl.dispose();
+    _receiverSignatureCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _printVoucher() async {
+    final arabicFont = await PdfGoogleFonts.cairoRegular();
+    final arabicBoldFont = await PdfGoogleFonts.cairoBold();
+
+    final doc = pw.Document();
+    final rows = <List<String>>[
+      ['مرجع العملية', widget.voucher.reference],
+      ['التاريخ والوقت', widget.voucher.dateTime.toString().substring(0, 16)],
+      ...widget.voucher.fields.entries.map((e) => [e.key, e.value]),
+      if (widget.voucher.showReceiverSignatureAndPhone) ...[
+        [
+          'رقم هاتف المستلم',
+          _receiverPhoneCtrl.text.trim().isEmpty
+              ? '____________________'
+              : _receiverPhoneCtrl.text.trim(),
+        ],
+        [
+          'توقيع المستلم',
+          _receiverSignatureCtrl.text.trim().isEmpty
+              ? '____________________'
+              : _receiverSignatureCtrl.text.trim(),
+        ],
+      ],
+    ];
+
+    doc.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        theme: pw.ThemeData.withFont(
+          base: arabicFont,
+          bold: arabicBoldFont,
+        ),
+        build: (context) => pw.Directionality(
+          textDirection: pw.TextDirection.rtl,
+          child: pw.Container(
+            padding: const pw.EdgeInsets.all(20),
+            decoration: pw.BoxDecoration(
+              border: pw.Border.all(color: PdfColors.blueGrey800, width: 1.5),
+              borderRadius: pw.BorderRadius.circular(8),
             ),
-            NavigationDestination(
-              icon: Icon(Icons.settings_rounded),
-              label: 'الإعدادات',
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text(
+                          'انا بنك - ANA BANK',
+                          style: pw.TextStyle(
+                            fontSize: 22,
+                            fontWeight: pw.FontWeight.bold,
+                            color: PdfColors.blueGrey900,
+                          ),
+                        ),
+                        pw.SizedBox(height: 4),
+                        pw.Text(
+                          widget.voucher.title,
+                          style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    pw.Container(
+                      padding: const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: pw.BoxDecoration(
+                        color: PdfColors.blueGrey900,
+                        borderRadius: pw.BorderRadius.circular(6),
+                      ),
+                      child: pw.Text(
+                        'ANA BANK',
+                        style: pw.TextStyle(
+                          color: PdfColors.amber300,
+                          fontWeight: pw.FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                pw.Divider(height: 24, thickness: 1.2),
+                ...rows.map(
+                  (row) => pw.Container(
+                    padding: const pw.EdgeInsets.symmetric(vertical: 7, horizontal: 8),
+                    decoration: const pw.BoxDecoration(
+                      border: pw.Border(
+                        bottom: pw.BorderSide(color: PdfColors.grey300, width: 0.7),
+                      ),
+                    ),
+                    child: pw.Row(
+                      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                      children: [
+                        pw.Text(row[0], style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+                        pw.Text(row[1]),
+                      ],
+                    ),
+                  ),
+                ),
+                pw.SizedBox(height: 24),
+                pw.Text(
+                  'مستند إلكتروني صادر عن نظام انا بنك (ANA BANK)',
+                  style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await Printing.layoutPdf(onLayout: (format) async => doc.save());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.voucher.title),
+        automaticallyImplyLeading: false,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Card(
+          elevation: 3,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // ترويسة السند بشعار ANA BANK
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F2B46),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.account_balance,
+                          color: Color(0xFFC59B27),
+                          size: 30,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'انا بنك - ANA BANK',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              widget.voucher.title,
+                              style: const TextStyle(
+                                color: Color(0xFFC59B27),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _buildRow('مرجع العملية', widget.voucher.reference),
+                _buildRow('التاريخ والوقت', widget.voucher.dateTime.toString().substring(0, 16)),
+                const Divider(height: 20),
+                ...widget.voucher.fields.entries.map((e) => _buildRow(e.key, e.value)),
+                if (widget.voucher.showReceiverSignatureAndPhone) ...[
+                  const Divider(height: 24),
+                  const Text(
+                    'بيانات الاستلام والتوقيع',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF0F2B46),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _receiverPhoneCtrl,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'رقم هاتف المستلم',
+                      prefixIcon: Icon(Icons.phone),
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _receiverSignatureCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'مكان توقيع المستلم (اكتب الاسم أو التوقيع)',
+                      prefixIcon: Icon(Icons.draw),
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: _printVoucher,
+                        icon: const Icon(Icons.print),
+                        label: const Text('طباعة السند'),
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.close),
+                        label: const Text('إغلاق'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black87),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: const TextStyle(color: Colors.black87),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// الشاشة الرئيسية للخدمات المصرفية والحوالات
+class DashboardScreen extends StatefulWidget {
+  final String agentName;
+
+  const DashboardScreen({super.key, required this.agentName});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  int _tabIndex = 0;
+
+  // أرصدة الصندوق التجريبية
+  double _yerBalance = 2500000;
+  double _sarBalance = 15000;
+  double _usdBalance = 4200;
+
+  // سجل الحوالات التجريبي (يتضمن حوالة مصروفة مسبقاً للاختبار وحوالة جاهزة للصرف)
+  final List<RemittanceRecord> _remittances = [
+    RemittanceRecord(
+      code: '1001',
+      network: 'ياه موني',
+      senderName: 'صادق، أحمد، علي، مشوار',
+      senderPhone: '770000001',
+      receiverName: 'محمد، حسن، سالم، العمري',
+      receiverPhone: '770000002',
+      amount: 50000,
+      currency: 'ريال يمني (YER)',
+      createdAt: DateTime.now().subtract(const Duration(days: 1)),
+      isPaid: true,
+      paidAt: DateTime.now().subtract(const Duration(hours: 4)),
+    ),
+    RemittanceRecord(
+      code: '1002',
+      network: 'النجم',
+      senderName: 'علي، سعيد، محمد، الحيمي',
+      senderPhone: '770000003',
+      receiverName: 'سالم، عبدالله، أحمد، الشرعبي',
+      receiverPhone: '770000004',
+      amount: 120000,
+      currency: 'ريال يمني (YER)',
+      createdAt: DateTime.now().subtract(const Duration(hours: 3)),
+      isPaid: false,
+    ),
+  ];
+
+  final List<AccountTransaction> _transactions = [];
+
+  String _searchQuery = '';
+  String _statusFilter = 'الكل'; // الكل | غير مصروفة | مصروفة
+
+  void _updateBalance(String currency, double delta) {
+    if (currency.contains('YER')) {
+      _yerBalance += delta;
+    } else if (currency.contains('SAR')) {
+      _sarBalance += delta;
+    } else {
+      _usdBalance += delta;
+    }
+  }
+
+  /// 1. إرسال حوالة
+  void _openSendRemittance() {
+    final formKey = GlobalKey<FormState>();
+    String selectedNetwork = kRemittanceNetworks.first;
+    String selectedCurrency = kCurrencies.first;
+    final senderName = TextEditingController();
+    final senderPhone = TextEditingController();
+    final receiverName = TextEditingController();
+    final receiverPhone = TextEditingController();
+    final amount = TextEditingController();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 16,
+          bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
+        ),
+        child: SingleChildScrollView(
+          child: Form(
+            key: formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'إرسال حوالة جديدة',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: selectedNetwork,
+                  items: kRemittanceNetworks
+                      .map((n) => DropdownMenuItem(value: n, child: Text(n)))
+                      .toList(),
+                  onChanged: (v) => selectedNetwork = v ?? kRemittanceNetworks.first,
+                  decoration: const InputDecoration(
+                    labelText: 'شبكة التحويل',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: senderName,
+                  decoration: const InputDecoration(
+                    labelText: 'اسم المرسل الرباعي (مثال: أحمد، محمد، علي، صالح)',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) => validateQuadName(v, 'المرسل'),
+                ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: senderPhone,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    labelText: 'رقم هاتف المرسل',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'يرجى إدخال رقم هاتف المرسل' : null,
+                ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: receiverName,
+                  decoration: const InputDecoration(
+                    labelText: 'اسم المستلم الرباعي (مثال: سعيد، حسن، سالم، العمري)',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) => validateQuadName(v, 'المستلم'),
+                ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: receiverPhone,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    labelText: 'رقم هاتف المستلم',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'يرجى إدخال رقم هاتف المستلم' : null,
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: TextFormField(
+                        controller: amount,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'مبلغ الحوالة',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (v) {
+                          final val = double.tryParse((v ?? '').trim());
+                          if (val == null || val <= 0) return 'أدخل مبلغاً صحيحاً';
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 2,
+                      child: DropdownButtonFormField<String>(
+                        initialValue: selectedCurrency,
+                        items: kCurrencies
+                            .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                            .toList(),
+                        onChanged: (v) => selectedCurrency = v ?? kCurrencies.first,
+                        decoration: const InputDecoration(
+                          labelText: 'العملة',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () {
+                    if (!formKey.currentState!.validate()) return;
+                    final refCode = (1003 + _remittances.length).toString();
+                    final parsedAmount = double.parse(amount.text.trim());
+                    final record = RemittanceRecord(
+                      code: refCode,
+                      network: selectedNetwork,
+                      senderName: senderName.text.trim(),
+                      senderPhone: senderPhone.text.trim(),
+                      receiverName: receiverName.text.trim(),
+                      receiverPhone: receiverPhone.text.trim(),
+                      amount: parsedAmount,
+                      currency: selectedCurrency,
+                      createdAt: DateTime.now(),
+                    );
+                    setState(() {
+                      _remittances.insert(0, record);
+                      _updateBalance(selectedCurrency, parsedAmount);
+                      _transactions.insert(
+                        0,
+                        AccountTransaction(
+                          reference: refCode,
+                          type: 'إرسال حوالة ($selectedNetwork)',
+                          accountOrCode: refCode,
+                          partyName: record.receiverName,
+                          amount: parsedAmount,
+                          currency: selectedCurrency,
+                          note: 'إرسال عبر $selectedNetwork',
+                          dateTime: DateTime.now(),
+                        ),
+                      );
+                    });
+                    Navigator.pop(ctx);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => VoucherScreen(
+                          voucher: VoucherData(
+                            title: 'سند إرسال حوالة',
+                            reference: refCode,
+                            dateTime: DateTime.now(),
+                            fields: {
+                              'رقم الحوالة': refCode,
+                              'شبكة التحويل': record.network,
+                              'اسم المرسل': record.senderName,
+                              'هاتف المرسل': record.senderPhone,
+                              'اسم المستلم': record.receiverName,
+                              'هاتف المستلم': record.receiverPhone,
+                              'مبلغ الحوالة': '${record.amount.toStringAsFixed(0)} ${record.currency}',
+                            },
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.send),
+                  label: const Text('إرسال الحوالة وإصدار السند'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 2. صرف حوالة (مع منع الصرف المكرر وإلزام إرفاق صورة الوثيقة)
+  void _openPayRemittance({String? prefillCode}) {
+    final codeCtrl = TextEditingController(text: prefillCode ?? '');
+    final receiverNameCtrl = TextEditingController();
+    final picker = ImagePicker();
+    String? docPath;
+    RemittanceRecord? found;
+    bool searched = false;
+
+    if (prefillCode != null && prefillCode.isNotEmpty) {
+      final match = _remittances.where((r) => r.code == prefillCode).toList();
+      if (match.isNotEmpty) {
+        found = match.first;
+        receiverNameCtrl.text = found.receiverName;
+        searched = true;
+      }
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: 16,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'صرف حوالة',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: codeCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'رقم الحوالة (مثال: 1001 أو 1002)',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: () {
+                        final match = _remittances
+                            .where((r) => r.code == codeCtrl.text.trim())
+                            .toList();
+                        setModalState(() {
+                          searched = true;
+                          found = match.isNotEmpty ? match.first : null;
+                          docPath = null;
+                          if (found != null) {
+                            receiverNameCtrl.text = found!.receiverName;
+                          }
+                        });
+                      },
+                      child: const Text('بحث'),
+                    ),
+                  ],
+                ),
+                if (searched && found == null) ...[
+                  const SizedBox(height: 12),
+                  const Card(
+                    color: Color(0xFFFFF4E5),
+                    child: Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Text('لم يتم العثور على حوالة بهذا الرقم.'),
+                    ),
+                  ),
+                ],
+                // شعار تحذيري عند محاولة صرف حوالة مصروفة من سابق
+                if (found != null && found!.isPaid) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.red.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.red.shade700, width: 1.5),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.report_gmailerrorred, color: Colors.red.shade800, size: 28),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'تنبيه: الحوالة مصروفة من سابق',
+                                style: TextStyle(
+                                  color: Colors.red.shade900,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text('المستلم: ${found!.receiverName}'),
+                        Text('المبلغ: ${found!.amount.toStringAsFixed(0)} ${found!.currency}'),
+                        if (found!.paidAt != null)
+                          Text('تاريخ الصرف السابق: ${found!.paidAt.toString().substring(0, 16)}'),
+                      ],
+                    ),
+                  ),
+                ],
+                // نموذج صرف الحوالة غير المصروفة
+                if (found != null && !found!.isPaid) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    color: const Color(0xFFF0F4F8),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('الشبكة: ${found!.network}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                          Text('المرسل: ${found!.senderName} (${found!.senderPhone})'),
+                          Text('المبلغ: ${found!.amount.toStringAsFixed(0)} ${found!.currency}'),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: receiverNameCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'اسم المستلم الرباعي (مثال: سعيد، حسن، سالم، العمري)',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'إرفاق وثيقة المستلم (إجباري):',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            final img = await picker.pickImage(source: ImageSource.camera);
+                            if (img != null) setModalState(() => docPath = img.path);
+                          },
+                          icon: const Icon(Icons.camera_alt),
+                          label: const Text('تصوير بالكاميرا'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            final img = await picker.pickImage(source: ImageSource.gallery);
+                            if (img != null) setModalState(() => docPath = img.path);
+                          },
+                          icon: const Icon(Icons.photo_library),
+                          label: const Text('من الاستوديو'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (docPath != null) ...[
+                    const SizedBox(height: 10),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.file(File(docPath!), height: 150, fit: BoxFit.cover),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () {
+                      final nameError = validateQuadName(receiverNameCtrl.text, 'المستلم');
+                      if (nameError != null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(nameError)),
+                        );
+                        return;
+                      }
+                      if (docPath == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('يجب رفع صورة وثيقة المستلم من الاستوديو أو تصويرها بالكاميرا'),
+                          ),
+                        );
+                        return;
+                      }
+                      setState(() {
+                        found!.isPaid = true;
+                        found!.paidAt = DateTime.now();
+                        found!.receiverName = receiverNameCtrl.text.trim();
+                        found!.receiverDocumentPath = docPath;
+                        _updateBalance(found!.currency, -found!.amount);
+                        _transactions.insert(
+                          0,
+                          AccountTransaction(
+                            reference: found!.code,
+                            type: 'صرف حوالة (${found!.network})',
+                            accountOrCode: found!.code,
+                            partyName: found!.receiverName,
+                            amount: found!.amount,
+                            currency: found!.currency,
+                            note: 'صرف حوالة مع إرفاق وثيقة الهوية',
+                            dateTime: DateTime.now(),
+                          ),
+                        );
+                      });
+                      Navigator.pop(ctx);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => VoucherScreen(
+                            voucher: VoucherData(
+                              title: 'سند صرف حوالة',
+                              reference: found!.code,
+                              dateTime: DateTime.now(),
+                              showReceiverSignatureAndPhone: true,
+                              defaultReceiverPhone: found!.receiverPhone,
+                              fields: {
+                                'رقم الحوالة': found!.code,
+                                'شبكة التحويل': found!.network,
+                                'اسم المرسل': found!.senderName,
+                                'هاتف المرسل': found!.senderPhone,
+                                'اسم المستلم': found!.receiverName,
+                                'هاتف المستلم المسجل': found!.receiverPhone,
+                                'مبلغ الحوالة': '${found!.amount.toStringAsFixed(0)} ${found!.currency}',
+                                'حالة الوثيقة': 'مرفقة ومعتمدة',
+                              },
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.check_circle),
+                    label: const Text('تأكيد الصرف وإصدار السند'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 3 و 4. السحب من حساب عميل أو الإيداع إلى حساب عميل
+  void _openAccountOperation({required bool isDeposit}) {
+    final formKey = GlobalKey<FormState>();
+    final holderName = TextEditingController();
+    final accountOrPhone = TextEditingController();
+    final amount = TextEditingController();
+    final note = TextEditingController();
+    String selectedCurrency = kCurrencies.first;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 16,
+          bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
+        ),
+        child: SingleChildScrollView(
+          child: Form(
+            key: formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  isDeposit ? 'إيداع إلى حساب عميل' : 'سحب من حساب عميل',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                if (!isDeposit) ...[
+                  TextFormField(
+                    controller: holderName,
+                    decoration: const InputDecoration(
+                      labelText: 'اسم صاحب الحساب',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (v) => (v == null || v.trim().isEmpty) ? 'يرجى إدخال اسم صاحب الحساب' : null,
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                TextFormField(
+                  controller: accountOrPhone,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    labelText: 'رقم الحساب / رقم الهاتف',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'يرجى إدخال رقم الحساب أو الهاتف' : null,
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: TextFormField(
+                        controller: amount,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'المبلغ',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (v) {
+                          final val = double.tryParse((v ?? '').trim());
+                          if (val == null || val <= 0) return 'أدخل مبلغاً صحيحاً';
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 2,
+                      child: DropdownButtonFormField<String>(
+                        initialValue: selectedCurrency,
+                        items: kCurrencies
+                            .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                            .toList(),
+                        onChanged: (v) => selectedCurrency = v ?? kCurrencies.first,
+                        decoration: const InputDecoration(
+                          labelText: 'العملة',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (isDeposit) ...[
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: note,
+                    decoration: const InputDecoration(
+                      labelText: 'الملاحظة',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () {
+                    if (!formKey.currentState!.validate()) return;
+                    final ref = 'TXN-${DateTime.now().millisecondsSinceEpoch.toString().substring(6)}';
+                    final parsedAmount = double.parse(amount.text.trim());
+                    setState(() {
+                      _updateBalance(selectedCurrency, isDeposit ? parsedAmount : -parsedAmount);
+                      _transactions.insert(
+                        0,
+                        AccountTransaction(
+                          reference: ref,
+                          type: isDeposit ? 'إيداع حساب عميل' : 'سحب من حساب عميل',
+                          accountOrCode: accountOrPhone.text.trim(),
+                          partyName: isDeposit ? accountOrPhone.text.trim() : holderName.text.trim(),
+                          amount: parsedAmount,
+                          currency: selectedCurrency,
+                          note: isDeposit ? (note.text.trim().isEmpty ? '-' : note.text.trim()) : 'سحب نقدي',
+                          dateTime: DateTime.now(),
+                        ),
+                      );
+                    });
+                    Navigator.pop(ctx);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => VoucherScreen(
+                          voucher: VoucherData(
+                            title: isDeposit ? 'سند صرف / إيداع حساب عميل' : 'سند صرف / سحب من حساب عميل',
+                            reference: ref,
+                            dateTime: DateTime.now(),
+                            fields: isDeposit
+                                ? {
+                                    'رقم الحساب / رقم الهاتف': accountOrPhone.text.trim(),
+                                    'مرجع العملية': ref,
+                                    'المبلغ': '${parsedAmount.toStringAsFixed(0)} $selectedCurrency',
+                                    'الملاحظة': note.text.trim().isEmpty ? 'لا توجد ملاحظة' : note.text.trim(),
+                                  }
+                                : {
+                                    'اسم صاحب الحساب': holderName.text.trim(),
+                                    'رقم الحساب / رقم الهاتف': accountOrPhone.text.trim(),
+                                    'مرجع العملية': ref,
+                                    'المبلغ': '${parsedAmount.toStringAsFixed(0)} $selectedCurrency',
+                                  },
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                  icon: Icon(isDeposit ? Icons.arrow_downward : Icons.arrow_upward),
+                  label: Text(isDeposit ? 'تنفيذ الإيداع وإصدار السند' : 'تنفيذ السحب وإصدار السند'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Ana Bank - انا بنك'),
+        actions: [
+          IconButton(
+            tooltip: 'تسجيل الخروج',
+            icon: const Icon(Icons.logout),
+            onPressed: () {
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
+              );
+            },
+          ),
+        ],
+      ),
+      body: IndexedStack(
+        index: _tabIndex,
+        children: [
+          _buildHomeTab(),
+          _buildRemittancesTab(),
+          _buildStatementTab(),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tabIndex,
+        onDestinationSelected: (i) => setState(() => _tabIndex = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home), label: 'الرئيسية'),
+          NavigationDestination(icon: Icon(Icons.swap_horiz), label: 'الحوالات'),
+          NavigationDestination(icon: Icon(Icons.receipt_long), label: 'كشف الحساب'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHomeTab() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        // بطاقة الأرصدة
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF0F2B46), Color(0xFF1D4E7B)],
+            ),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'مرحباً، ${widget.agentName}',
+                style: const TextStyle(color: Colors.white70, fontSize: 13),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'أرصدة الصندوق المتاحة',
+                style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  _balanceChip('YER', _yerBalance.toStringAsFixed(0)),
+                  const SizedBox(width: 8),
+                  _balanceChip('SAR', _sarBalance.toStringAsFixed(0)),
+                  const SizedBox(width: 8),
+                  _balanceChip('USD', _usdBalance.toStringAsFixed(0)),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        const Text(
+          'الخدمات المصرفية وخدمات الحوالات',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 12),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          childAspectRatio: 1.25,
+          children: [
+            _serviceCard(
+              title: 'إرسال حوالة',
+              subtitle: '7 شبكات معتمدة',
+              icon: Icons.send,
+              color: const Color(0xFF0F2B46),
+              onTap: _openSendRemittance,
+            ),
+            _serviceCard(
+              title: 'صرف حوالة',
+              subtitle: 'مع توثيق الهوية',
+              icon: Icons.payments,
+              color: const Color(0xFF1E6F5C),
+              onTap: () => _openPayRemittance(),
+            ),
+            _serviceCard(
+              title: 'سحب من حساب',
+              subtitle: 'سند صرف فوري',
+              icon: Icons.arrow_upward,
+              color: const Color(0xFFB85D19),
+              onTap: () => _openAccountOperation(isDeposit: false),
+            ),
+            _serviceCard(
+              title: 'إيداع إلى حساب',
+              subtitle: 'إيداع وسند رسمي',
+              icon: Icons.arrow_downward,
+              color: const Color(0xFF2B5B84),
+              onTap: () => _openAccountOperation(isDeposit: true),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        const Text(
+          'الشبكات المتاحة في النظام',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: kRemittanceNetworks
+              .map(
+                (net) => Chip(
+                  avatar: const Icon(Icons.hub, size: 16, color: Color(0xFF0F2B46)),
+                  label: Text(net),
+                ),
+              )
+              .toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _balanceChip(String code, String amount) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          children: [
+            Text(code, style: const TextStyle(color: Color(0xFFC59B27), fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            Text(
+              amount,
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
@@ -408,1547 +1407,142 @@ class _AnaBankAppState extends State<AnaBankApp> {
     );
   }
 
-  Widget _buildBody(Color cardColor, Color textColor, Color mutedColor) {
-    if (navIndex == 1 || activeSubRoute == 'transactions') {
-      return _buildTransactionsScreen(cardColor, textColor, mutedColor);
-    }
-    if (navIndex == 2 || activeSubRoute == 'settings') {
-      return _buildSettingsScreen(cardColor, textColor, mutedColor);
-    }
-    switch (activeSubRoute) {
-      case 'wallet':
-        return _buildWalletScreen(cardColor, textColor, mutedColor);
-      case 'transfers':
-        return _buildTransfersMenuScreen(cardColor, textColor, mutedColor);
-      case 'send-transfer':
-        return _buildSendTransferScreen(cardColor, textColor, mutedColor);
-      case 'disburse-transfer':
-        return _buildDisburseTransferScreen(cardColor, textColor, mutedColor);
-      case 'edit-transfer':
-        return _buildEditTransferScreen(cardColor, textColor, mutedColor);
-      case 'personal':
-        return _buildPersonalScreen(cardColor, textColor, mutedColor);
-      case 'exchange':
-        return _buildExchangeScreen(cardColor, textColor, mutedColor);
-      case 'home':
-        return _buildHomeScreen(cardColor, textColor, mutedColor);
-      default:
-        return _buildGenericServiceScreen(
-          activeSubRoute,
-          cardColor,
-          textColor,
-          mutedColor,
-        );
-    }
-  }
-
-  Widget _buildTopBar(String title, String subtitle, {VoidCallback? onBack}) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 44, 16, 20),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF092747), Color(0xFF0D3A66), Color(0xFF154E85)],
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-        ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-      ),
-      child: Row(
-        children: [
-          if (onBack != null)
-            IconButton(
-              onPressed: onBack,
-              icon: const Icon(
-                Icons.arrow_forward_rounded,
-                color: Colors.white,
-              ),
-            ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  subtitle,
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            onPressed: () => setState(() => isDark = !isDark),
-            icon: Icon(
-              isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-              color: Colors.white,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildWalletScreen(
-    Color cardColor,
-    Color textColor,
-    Color mutedColor,
-  ) {
-    final walletList = wallets.where((w) => w.kind == 'wallet').toList();
-    final bankList = wallets.where((w) => w.kind == 'bank').toList();
-
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        _buildTopBar(
-          walletMode == 'deposit' ? 'إيداع إلى حساب عميل' : 'سحب من حساب عميل',
-          'بنوك ومحافظ',
-          onBack: () => setState(() {
-            selectedWallet = null;
-            newWithdrawalActive = false;
-            newWithdrawLocked = false;
-            activeSubRoute = 'home';
-          }),
-        ),
-        Container(
-          margin: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: walletMode == 'deposit'
-                        ? const Color(0xFF0D3A66)
-                        : null,
-                    foregroundColor: walletMode == 'deposit'
-                        ? Colors.white
-                        : textColor,
-                  ),
-                  onPressed: () => setState(() {
-                    walletMode = 'deposit';
-                    selectedWallet = null;
-                    newWithdrawalActive = false;
-                    newWithdrawLocked = false;
-                  }),
-                  child: const Text('إيداع إلى حساب عميل'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: walletMode == 'withdraw'
-                        ? const Color(0xFF0D3A66)
-                        : null,
-                    foregroundColor: walletMode == 'withdraw'
-                        ? Colors.white
-                        : textColor,
-                  ),
-                  onPressed: () => setState(() {
-                    walletMode = 'withdraw';
-                    selectedWallet = null;
-                  }),
-                  child: const Text('سحب من حساب عميل'),
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (selectedWallet == null) ...[
-          _buildWalletGroupCard('المحافظ', walletList, cardColor, textColor),
-          _buildWalletGroupCard('البنوك', bankList, cardColor, textColor),
-        ] else ...[
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 14),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: cardColor,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      '${walletMode == 'deposit' ? 'إيداع إلى' : 'سحب من'} ${selectedWallet!.name}',
-                      style: TextStyle(
-                        color: textColor,
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => setState(() {
-                        selectedWallet = null;
-                        newWithdrawalActive = false;
-                        newWithdrawLocked = false;
-                      }),
-                      child: const Text('تغيير'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                if (walletMode == 'withdraw')
-                  OutlinedButton(
-                    onPressed: () => setState(() {
-                      newWithdrawalActive = !newWithdrawalActive;
-                      newWithdrawLocked = false;
-                      wOtpCtrl.clear();
-                    }),
-                    child: Text(newWithdrawalActive ? 'جديد (مفعل)' : 'جديد'),
-                  ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: wAccCtrl,
-                  enabled:
-                      !(walletMode == 'withdraw' &&
-                          newWithdrawalActive &&
-                          newWithdrawLocked),
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    labelText: 'رقم الحساب / رقم الهاتف',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: wAmtCtrl,
-                  enabled:
-                      !(walletMode == 'withdraw' &&
-                          newWithdrawalActive &&
-                          newWithdrawLocked),
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'المبلغ (ريال يمني)',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                if (walletMode == 'deposit') ...[
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: wNoteCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'ملاحظة (اختياري)',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0D3A66),
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed: _submitWalletDeposit,
-                    child: const Text('تأكيد الإيداع'),
-                  ),
-                ] else if (newWithdrawalActive && !newWithdrawLocked) ...[
-                  const SizedBox(height: 14),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0D3A66),
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed: () {
-                      final acc = wAccCtrl.text.trim();
-                      final amt = double.tryParse(wAmtCtrl.text.trim()) ?? 0;
-                      if (acc.isEmpty || amt <= 0) {
-                        _showSnack(
-                          'أدخل رقم الحساب/الهاتف والمبلغ الصحيح أولاً',
-                          isError: true,
-                        );
-                        return;
-                      }
-                      setState(() => newWithdrawLocked = true);
-                    },
-                    child: const Text('تأكيد السحب'),
-                  ),
-                ] else ...[
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: wOtpCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'رمز تأكيد السحب OTP (الرمز المؤقت: 1234)',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0D3A66),
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed: _submitWalletWithdraw,
-                    child: Text(
-                      newWithdrawalActive ? 'إتمام السحب' : 'تأكيد السحب',
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildWalletGroupCard(
-    String heading,
-    List<WalletItem> items,
-    Color cardColor,
-    Color textColor,
-  ) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            heading,
-            style: TextStyle(
-              color: textColor,
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 10),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: items.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
-              childAspectRatio: 1.05,
-            ),
-            itemBuilder: (context, idx) {
-              final w = items[idx];
-              return InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => setState(() {
-                  selectedWallet = w;
-                  newWithdrawalActive = false;
-                  newWithdrawLocked = false;
-                  wAccCtrl.clear();
-                  wAmtCtrl.clear();
-                  wNoteCtrl.clear();
-                  wOtpCtrl.clear();
-                }),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF133254)
-                        : const Color(0xFFEEF4FA),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        w.kind == 'wallet'
-                            ? Icons.wallet_rounded
-                            : Icons.account_balance_rounded,
-                        color: const Color(0xFF0D3A66),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        w.name,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: textColor,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _submitWalletDeposit() {
-    if (selectedWallet == null) return;
-    final acc = wAccCtrl.text.trim();
-    final amt = double.tryParse(wAmtCtrl.text.trim()) ?? 0;
-    final note = wNoteCtrl.text.trim();
-    if (acc.isEmpty || amt <= 0) {
-      _showSnack('أدخل رقم الحساب/الهاتف ومبلغاً صحيحاً', isError: true);
-      return;
-    }
-    if (agent.balance < amt) {
-      _showSnack('رصيد الوكيل غير كافٍ لإتمام الإيداع', isError: true);
-      return;
-    }
-    final comm = amt * 0.01;
-    final vch =
-        'VCH-${10000 + (DateTime.now().millisecondsSinceEpoch % 89999)}';
-    setState(() {
-      agent.balance -= amt;
-      agent.commission += comm;
-      _pushTx(
-        'wallet',
-        'إيداع إلى ${selectedWallet!.name} ($acc)${note.isNotEmpty ? ' - $note' : ''}',
-        vch,
-        amt,
-        comm,
-      );
-      selectedWallet = null;
-      wAccCtrl.clear();
-      wAmtCtrl.clear();
-      wNoteCtrl.clear();
-    });
-    _showSnack('تم الإيداع بنجاح • السند: $vch');
-  }
-
-  void _submitWalletWithdraw() {
-    if (selectedWallet == null) return;
-    final acc = wAccCtrl.text.trim();
-    final amt = double.tryParse(wAmtCtrl.text.trim()) ?? 0;
-    final otp = wOtpCtrl.text.trim();
-    if (acc.isEmpty || amt <= 0) {
-      _showSnack('أدخل رقم الحساب/الهاتف ومبلغاً صحيحاً', isError: true);
-      return;
-    }
-    if (otp != '1234') {
-      _showSnack('رمز OTP غير صحيح (الرمز المؤقت: 1234)', isError: true);
-      return;
-    }
-    final comm = amt * 0.01;
-    final vch =
-        'VCH-${10000 + (DateTime.now().millisecondsSinceEpoch % 89999)}';
-    setState(() {
-      agent.balance += amt;
-      agent.commission += comm;
-      _pushTx(
-        'wallet',
-        'سحب من ${selectedWallet!.name} ($acc)',
-        vch,
-        amt,
-        comm,
-      );
-      selectedWallet = null;
-      newWithdrawalActive = false;
-      newWithdrawLocked = false;
-      wAccCtrl.clear();
-      wAmtCtrl.clear();
-      wOtpCtrl.clear();
-    });
-    _showSnack('تم السحب بنجاح • السند: $vch');
-  }
-
-  Widget _buildTransfersMenuScreen(
-    Color cardColor,
-    Color textColor,
-    Color mutedColor,
-  ) {
-    return ListView(
-      children: [
-        _buildTopBar(
-          'إرسال وصرف حوالة',
-          'اختر نوع العملية المطلوبة',
-          onBack: () => setState(() => activeSubRoute = 'home'),
-        ),
-        _buildMenuCard(
-          'إرسال حوالة',
-          'إرسال حوالة عبر ياه موني أو علاء الدين',
-          Icons.outbox_rounded,
-          () => setState(() => activeSubRoute = 'send-transfer'),
-          cardColor,
-          textColor,
-          mutedColor,
-        ),
-        _buildMenuCard(
-          'صرف حوالة',
-          'البحث برقم الحوالة والتحقق وصرفها',
-          Icons.move_to_inbox_rounded,
-          () => setState(() => activeSubRoute = 'disburse-transfer'),
-          cardColor,
-          textColor,
-          mutedColor,
-        ),
-        _buildMenuCard(
-          'تعديل حوالة',
-          'تعديل بيانات حوالة قبل صرفها',
-          Icons.edit_rounded,
-          () => setState(() => activeSubRoute = 'edit-transfer'),
-          cardColor,
-          textColor,
-          mutedColor,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildMenuCard(
-    String title,
-    String desc,
-    IconData icon,
-    VoidCallback onTap,
-    Color cardColor,
-    Color textColor,
-    Color mutedColor,
-  ) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: CircleAvatar(
-          backgroundColor: const Color(0xFF0D3A66),
-          foregroundColor: Colors.white,
-          child: Icon(icon),
-        ),
-        title: Text(
-          title,
-          style: TextStyle(color: textColor, fontWeight: FontWeight.bold),
-        ),
-        subtitle: Text(desc, style: TextStyle(color: mutedColor, fontSize: 12)),
-        trailing: const Icon(Icons.chevron_left_rounded),
-        onTap: onTap,
-      ),
-    );
-  }
-
-  Widget _buildSendTransferScreen(
-    Color cardColor,
-    Color textColor,
-    Color mutedColor,
-  ) {
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        _buildTopBar(
-          'إرسال حوالة',
-          'أدخل بيانات المستلم والمرسل والمبلغ',
-          onBack: () => setState(() => activeSubRoute = 'transfers'),
-        ),
-        Container(
-          margin: const EdgeInsets.all(14),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DropdownButtonFormField<String>(
-                value: transferService,
-                decoration: const InputDecoration(
-                  labelText: 'نوع الخدمة',
-                  border: OutlineInputBorder(),
-                ),
-                items: const [
-                  DropdownMenuItem(value: 'ياه موني', child: Text('ياه موني')),
-                  DropdownMenuItem(
-                    value: 'علاء الدين',
-                    child: Text('علاء الدين'),
-                  ),
-                ],
-                onChanged: (v) {
-                  if (v != null) setState(() => transferService = v);
-                },
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: rPhoneCtrl,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'رقم هاتف المستلم (يبدأ بـ 7 - 9 أرقام)',
-                  border: OutlineInputBorder(),
-                ),
-                onChanged: (val) {
-                  final cleaned = _cleanYemeniPhone(val);
-                  if (cleaned != val) {
-                    rPhoneCtrl.value = TextEditingValue(
-                      text: cleaned,
-                      selection: TextSelection.collapsed(
-                        offset: cleaned.length,
-                      ),
-                    );
-                  }
-                  if (cleaned.length == 9 &&
-                      contacts[cleaned] != null &&
-                      rNameCtrl.text.isEmpty) {
-                    rNameCtrl.text = contacts[cleaned]!;
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: rNameCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'اسم المستلم رباعي',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: sPhoneCtrl,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'رقم هاتف المرسل (يبدأ بـ 7 - 9 أرقام)',
-                  border: OutlineInputBorder(),
-                ),
-                onChanged: (val) {
-                  final cleaned = _cleanYemeniPhone(val);
-                  if (cleaned != val) {
-                    sPhoneCtrl.value = TextEditingValue(
-                      text: cleaned,
-                      selection: TextSelection.collapsed(
-                        offset: cleaned.length,
-                      ),
-                    );
-                  }
-                  if (cleaned.length == 9 &&
-                      contacts[cleaned] != null &&
-                      sNameCtrl.text.isEmpty) {
-                    sNameCtrl.text = contacts[cleaned]!;
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: sNameCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'اسم المرسل رباعي',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: sAmtCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'المبلغ (ريال يمني)',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 14),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0D3A66),
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: _submitSendTransfer,
-                child: const Text('إرسال الحوالة'),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  void _submitSendTransfer() {
-    final rPhone = rPhoneCtrl.text.trim();
-    final rName = rNameCtrl.text.trim();
-    final sPhone = sPhoneCtrl.text.trim();
-    final sName = sNameCtrl.text.trim();
-    final amt = double.tryParse(sAmtCtrl.text.trim()) ?? 0;
-
-    if (rPhone.length != 9 ||
-        sPhone.length != 9 ||
-        rName.isEmpty ||
-        sName.isEmpty ||
-        amt <= 0) {
-      _showSnack(
-        'يرجى تعبئة جميع الحقول وأرقام هواتف من 9 أرقام تبدأ بـ 7',
-        isError: true,
-      );
-      return;
-    }
-    final comm = amt * 0.02;
-    if (agent.balance < amt + comm) {
-      _showSnack(
-        'الرصيد المتاح لا يكفي لتغطية الحوالة والعمولة',
-        isError: true,
-      );
-      return;
-    }
-
-    final trnNum =
-        'TRN${(DateTime.now().millisecondsSinceEpoch % 100000000).toString().padLeft(8, '0')}';
-    final record = TransferRecord(
-      trnNumber: trnNum,
-      service: transferService,
-      senderName: sName,
-      senderPhone: sPhone,
-      receiverName: rName,
-      receiverPhone: rPhone,
-      amount: amt,
-      commission: comm,
-      status: 'pending',
-    );
-
-    setState(() {
-      agent.balance -= (amt + comm);
-      agent.commission += comm;
-      contacts[rPhone] = rName;
-      contacts[sPhone] = sName;
-      transfersMap[trnNum] = record;
-      _pushTx(
-        'transfer',
-        'إرسال حوالة ($transferService) إلى $rName',
-        trnNum,
-        amt,
-        comm,
-        status: 'معلقة',
-      );
-      rPhoneCtrl.clear();
-      rNameCtrl.clear();
-      sPhoneCtrl.clear();
-      sNameCtrl.clear();
-      sAmtCtrl.clear();
-      activeSubRoute = 'home';
-    });
-    _showSnack('تم إرسال الحوالة بنجاح • رقم الحوالة: $trnNum');
-  }
-
-  Widget _buildDisburseTransferScreen(
-    Color cardColor,
-    Color textColor,
-    Color mutedColor,
-  ) {
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        _buildTopBar(
-          'صرف حوالة',
-          'بحث برقم الحوالة',
-          onBack: () => setState(() {
-            disburseFound = null;
-            disburseDocLabel = '';
-            activeSubRoute = 'transfers';
-          }),
-        ),
-        Container(
-          margin: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: dNumCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'رقم الحوالة',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0D3A66),
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: () {
-                  final num = dNumCtrl.text.trim();
-                  if (num.isEmpty) {
-                    _showSnack('أدخل رقم الحوالة أولاً', isError: true);
-                    return;
-                  }
-                  setState(() {
-                    disburseFound =
-                        transfersMap[num] ??
-                        TransferRecord(
-                          trnNumber: num,
-                          service: 'ياه موني',
-                          senderName: 'علي محمد صالح',
-                          senderPhone: '771234567',
-                          receiverName: 'أحمد حسن علي',
-                          receiverPhone: '733456789',
-                          amount: 15000,
-                          commission: 300,
-                        );
-                  });
-                },
-                child: const Text('بحث'),
-              ),
-            ],
-          ),
-        ),
-        if (disburseFound != null)
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 14),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: cardColor,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'المرسل: ${disburseFound!.senderName} (${disburseFound!.senderPhone})',
-                  style: TextStyle(color: textColor),
-                ),
-                Text(
-                  'المستلم: ${disburseFound!.receiverName} (${disburseFound!.receiverPhone})',
-                  style: TextStyle(color: textColor),
-                ),
-                Text(
-                  'المبلغ: ${_fmtYer(disburseFound!.amount)} • العمولة: ${_fmtYer(disburseFound!.commission)}',
-                  style: TextStyle(
-                    color: textColor,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => setState(
-                          () => disburseDocLabel = 'وثيقة عبر الاستوديو',
-                        ),
-                        child: const Text('جلب من الاستوديو'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => setState(
-                          () => disburseDocLabel = 'وثيقة عبر الكاميرا',
-                        ),
-                        child: const Text('فتح الكاميرا'),
-                      ),
-                    ),
-                  ],
-                ),
-                if (disburseDocLabel.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      'تم إرفاق: $disburseDocLabel',
-                      style: TextStyle(color: mutedColor, fontSize: 12),
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: dOtpCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'رمز OTP (الرمز المؤقت: 1234)',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0D3A66),
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () {
-                    if (dOtpCtrl.text.trim() != '1234') {
-                      _showSnack(
-                        'رمز OTP غير صحيح (الرمز المؤقت: 1234)',
-                        isError: true,
-                      );
-                      return;
-                    }
-                    final rec = disburseFound!;
-                    setState(() {
-                      agent.balance += rec.amount;
-                      agent.commission += rec.commission;
-                      rec.status = 'disbursed';
-                      _pushTx(
-                        'transfer',
-                        'صرف حوالة ${rec.trnNumber}',
-                        rec.trnNumber,
-                        rec.amount,
-                        rec.commission,
-                        status: 'مصروفة',
-                      );
-                      disburseFound = null;
-                      disburseDocLabel = '';
-                      dNumCtrl.clear();
-                      dOtpCtrl.clear();
-                      activeSubRoute = 'home';
-                    });
-                    _showSnack('تم صرف الحوالة بنجاح');
-                  },
-                  child: const Text('تأكيد الصرف'),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildEditTransferScreen(
-    Color cardColor,
-    Color textColor,
-    Color mutedColor,
-  ) {
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        _buildTopBar(
-          'تعديل حوالة',
-          'تعديل قبل الصرف',
-          onBack: () => setState(() {
-            editFound = null;
-            activeSubRoute = 'transfers';
-          }),
-        ),
-        Container(
-          margin: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: eNumCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'رقم الحوالة',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0D3A66),
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: () {
-                  final num = eNumCtrl.text.trim();
-                  if (num.isEmpty) {
-                    _showSnack('أدخل رقم الحوالة أولاً', isError: true);
-                    return;
-                  }
-                  final found =
-                      transfersMap[num] ??
-                      TransferRecord(
-                        trnNumber: num,
-                        service: 'ياه موني',
-                        senderName: 'مرسل',
-                        senderPhone: '777777777',
-                        receiverName: 'صالح محمد أحمد',
-                        receiverPhone: '733987654',
-                        amount: 10000,
-                        commission: 200,
-                      );
-                  setState(() {
-                    editFound = found;
-                    eRecNameCtrl.text = found.receiverName;
-                    eRecPhoneCtrl.text = found.receiverPhone;
-                  });
-                },
-                child: const Text('بحث'),
-              ),
-            ],
-          ),
-        ),
-        if (editFound != null)
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 14),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: cardColor,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: eRecNameCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'اسم المستلم',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: eRecPhoneCtrl,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    labelText: 'رقم هاتف المستلم (9 أرقام تبدأ بـ 7)',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0D3A66),
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () {
-                    final newName = eRecNameCtrl.text.trim();
-                    final newPhone = _cleanYemeniPhone(
-                      eRecPhoneCtrl.text.trim(),
-                    );
-                    if (newName.isEmpty || newPhone.length != 9) {
-                      _showSnack(
-                        'تحقق من الاسم ورقم الهاتف المكون من 9 أرقام',
-                        isError: true,
-                      );
-                      return;
-                    }
-                    setState(() {
-                      _pushTx(
-                        'transfer',
-                        'تعديل حوالة ${editFound!.trnNumber}',
-                        editFound!.trnNumber,
-                        0,
-                        0,
-                        status: 'معدلة',
-                      );
-                      editFound = null;
-                      eNumCtrl.clear();
-                    });
-                    _showSnack('تم حفظ تعديلات الحوالة');
-                  },
-                  child: const Text('حفظ التعديلات'),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildHomeScreen(Color cardColor, Color textColor, Color mutedColor) {
-    final currentAmount = balanceSlide == 0
-        ? (showBalance ? _fmtYer(agent.balance) : '••••••')
-        : (showCommission ? _fmtYer(agent.commission) : '••••••');
-
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(16, 44, 16, 22),
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Color(0xFF092747), Color(0xFF0D3A66), Color(0xFF154E85)],
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-            ),
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-          ),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.16),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Icon(
-                      Icons.account_balance_rounded,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'مرحباً بك، ${agent.name}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          agent.businessName,
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 11.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => setState(() => isDark = !isDark),
-                    icon: Icon(
-                      isDark
-                          ? Icons.light_mode_rounded
-                          : Icons.dark_mode_rounded,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              InkWell(
-                borderRadius: BorderRadius.circular(18),
-                onTap: () =>
-                    setState(() => balanceSlide = balanceSlide == 0 ? 1 : 0),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.16),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: Colors.white.withOpacity(0.24)),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            balanceSlide == 0
-                                ? 'الرصيد المتاح • اضغط للتبديل'
-                                : 'رصيد العمولات • اضغط للتبديل',
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 12,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            currentAmount,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          setState(() {
-                            if (balanceSlide == 0) {
-                              showBalance = !showBalance;
-                            } else {
-                              showCommission = !showCommission;
-                            }
-                          });
-                        },
-                        style: TextButton.styleFrom(
-                          backgroundColor: Colors.white.withOpacity(0.2),
-                          foregroundColor: Colors.white,
-                        ),
-                        child: Text(
-                          (balanceSlide == 0 ? showBalance : showCommission)
-                              ? 'إخفاء'
-                              : 'إظهار',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 16, 14, 8),
-          child: GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: services.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 0.95,
-            ),
-            itemBuilder: (context, index) {
-              final srv = services[index];
-              return InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () => setState(() => activeSubRoute = srv.route),
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: cardColor,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(srv.icon, size: 30, color: const Color(0xFF0D3A66)),
-                      const SizedBox(height: 8),
-                      Text(
-                        srv.title,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: textColor,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'العمليات',
-                style: TextStyle(
-                  color: textColor,
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              TextButton(
-                onPressed: () => setState(() => navIndex = 1),
-                child: const Text('عرض الكل'),
-              ),
-            ],
-          ),
-        ),
-        ...transactions.take(5).map((tx) {
-          return Container(
-            margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: cardColor,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        tx.title,
-                        style: TextStyle(
-                          color: textColor,
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        tx.time,
-                        style: TextStyle(color: mutedColor, fontSize: 11),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '-${_fmtYer(tx.amount)}',
-                  style: const TextStyle(
-                    color: Color(0xFFDC2626),
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          );
-        }),
-      ],
-    );
-  }
-
-  Widget _buildPersonalScreen(
-    Color cardColor,
-    Color textColor,
-    Color mutedColor,
-  ) {
-    return ListView(
-      children: [
-        _buildTopBar(
-          'خدماتي الشخصية',
-          'خدمات الوكيل المباشرة',
-          onBack: () => setState(() => activeSubRoute = 'home'),
-        ),
-        Padding(
+  Widget _serviceCard({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Card(
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        child: Padding(
           padding: const EdgeInsets.all(14),
-          child: GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: personalServices.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 0.95,
-            ),
-            itemBuilder: (context, idx) {
-              final item = personalServices[idx];
-              return InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () {
-                  if (item.id == 'exchange') {
-                    setState(() => activeSubRoute = 'exchange');
-                  } else {
-                    _showSnack('تم فتح خدمة: ${item.title}');
-                  }
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: cardColor,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(item.icon, size: 30, color: const Color(0xFF0D3A66)),
-                      const SizedBox(height: 8),
-                      Text(
-                        item.title,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: textColor,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildExchangeScreen(
-    Color cardColor,
-    Color textColor,
-    Color mutedColor,
-  ) {
-    final amtCtrl = TextEditingController();
-    return ListView(
-      children: [
-        _buildTopBar(
-          'مصارفة',
-          'تحويل وصرف العملات',
-          onBack: () => setState(() => activeSubRoute = 'personal'),
-        ),
-        Container(
-          margin: const EdgeInsets.all(14),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(20),
-          ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                'المبلغ (YER إلى SAR)',
-                style: TextStyle(color: textColor, fontWeight: FontWeight.bold),
+              CircleAvatar(
+                backgroundColor: color.withValues(alpha: 0.12),
+                child: Icon(icon, color: color),
               ),
               const SizedBox(height: 8),
-              TextField(
-                controller: amtCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                  hintText: 'أدخل المبلغ',
-                ),
-              ),
-              const SizedBox(height: 14),
-              ElevatedButton(
-                onPressed: () {
-                  final amt = double.tryParse(amtCtrl.text.trim()) ?? 0;
-                  if (amt <= 0 || agent.balance < amt) {
-                    _showSnack(
-                      'تحقق من المبلغ أو الرصيد المتاح',
-                      isError: true,
-                    );
-                    return;
-                  }
-                  final converted = (amt / 425.0).toStringAsFixed(2);
-                  setState(() {
-                    agent.balance -= amt;
-                    agent.commission += amt * 0.005;
-                    _pushTx(
-                      'personal',
-                      'مصارفة ($amt YER <- $converted SAR)',
-                      'EX-${transactions.length + 101}',
-                      amt,
-                      amt * 0.005,
-                    );
-                    activeSubRoute = 'home';
-                  });
-                  _showSnack('تمت المصارفة بنجاح: $converted SAR');
-                },
-                child: const Text('تأكيد المصارفة'),
-              ),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+              const SizedBox(height: 2),
+              Text(subtitle, style: const TextStyle(color: Colors.grey, fontSize: 11)),
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 
-  Widget _buildGenericServiceScreen(
-    String routeName,
-    Color cardColor,
-    Color textColor,
-    Color mutedColor,
-  ) {
-    return ListView(
-      children: [
-        _buildTopBar(
-          routeName,
-          'شاشة الخدمة',
-          onBack: () => setState(() => activeSubRoute = 'home'),
-        ),
-        Container(
-          margin: const EdgeInsets.all(14),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            'وحدة الخدمة: $routeName جاهزة للتوسعة داخل مشروع FlutLab.',
-            style: TextStyle(color: textColor),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _buildRemittancesTab() {
+    final filtered = _remittances.where((r) {
+      final matchesQuery = _searchQuery.isEmpty ||
+          r.code.contains(_searchQuery) ||
+          r.senderName.contains(_searchQuery) ||
+          r.receiverName.contains(_searchQuery) ||
+          r.network.contains(_searchQuery);
+      final matchesStatus = _statusFilter == 'الكل' ||
+          (_statusFilter == 'مصروفة' && r.isPaid) ||
+          (_statusFilter == 'غير مصروفة' && !r.isPaid);
+      return matchesQuery && matchesStatus;
+    }).toList();
 
-  Widget _buildTransactionsScreen(
-    Color cardColor,
-    Color textColor,
-    Color mutedColor,
-  ) {
-    return ListView(
+    return Column(
       children: [
-        _buildTopBar('معاملاتي', 'سجل العمليات الكامل'),
-        ...transactions.map((tx) {
-          return Container(
-            margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: cardColor,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        tx.title,
-                        style: TextStyle(
-                          color: textColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                        ),
-                      ),
-                      Text(
-                        'مرجع: ${tx.reference} • ${tx.time}',
-                        style: TextStyle(color: mutedColor, fontSize: 11),
-                      ),
-                    ],
-                  ),
-                ),
-                Text(
-                  _fmtYer(tx.amount),
-                  style: TextStyle(
-                    color: textColor,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          );
-        }),
-      ],
-    );
-  }
-
-  Widget _buildSettingsScreen(
-    Color cardColor,
-    Color textColor,
-    Color mutedColor,
-  ) {
-    return ListView(
-      children: [
-        _buildTopBar('الإعدادات', 'إدارة الحساب والمظهر'),
-        Container(
-          margin: const EdgeInsets.all(14),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(20),
-          ),
+        Padding(
+          padding: const EdgeInsets.all(12),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                agent.name,
-                style: TextStyle(
-                  color: textColor,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+              TextField(
+                onChanged: (v) => setState(() => _searchQuery = v.trim()),
+                decoration: const InputDecoration(
+                  hintText: 'بحث برقم الحوالة أو اسم المرسل أو المستلم أو الشبكة...',
+                  prefixIcon: Icon(Icons.search),
+                  border: OutlineInputBorder(),
                 ),
               ),
-              Text(
-                'رقم الحساب: ${agent.phone}',
-                style: TextStyle(color: mutedColor, fontSize: 12),
-              ),
-              const SizedBox(height: 12),
-              SwitchListTile(
-                title: Text('الوضع الداكن', style: TextStyle(color: textColor)),
-                value: isDark,
-                onChanged: (v) => setState(() => isDark = v),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: ['الكل', 'غير مصروفة', 'مصروفة'].map((status) {
+                  return ChoiceChip(
+                    label: Text(status),
+                    selected: _statusFilter == status,
+                    onSelected: (_) => setState(() => _statusFilter = status),
+                  );
+                }).toList(),
               ),
             ],
           ),
         ),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            itemCount: filtered.length,
+            itemBuilder: (ctx, i) {
+              final item = filtered[i];
+              return Card(
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: item.isPaid ? Colors.red.shade100 : Colors.green.shade100,
+                    child: Icon(
+                      item.isPaid ? Icons.check_circle : Icons.schedule,
+                      color: item.isPaid ? Colors.red : Colors.green,
+                    ),
+                  ),
+                  title: Text('${item.network} - رقم ${item.code}'),
+                  subtitle: Text(
+                    'المستلم: ${item.receiverName}\nالمبلغ: ${item.amount.toStringAsFixed(0)} ${item.currency}',
+                  ),
+                  isThreeLine: true,
+                  trailing: item.isPaid
+                      ? const Chip(
+                          label: Text('مصروفة', style: TextStyle(color: Colors.red, fontSize: 11)),
+                        )
+                      : FilledButton(
+                          onPressed: () => _openPayRemittance(prefillCode: item.code),
+                          child: const Text('صرف'),
+                        ),
+                ),
+              );
+            },
+          ),
+        ),
       ],
+    );
+  }
+
+  Widget _buildStatementTab() {
+    if (_transactions.isEmpty) {
+      return const Center(
+        child: Text('لا توجد حركات مسجلة في كشف الحساب بعد'),
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.all(12),
+      itemCount: _transactions.length,
+      itemBuilder: (ctx, i) {
+        final tx = _transactions[i];
+        return Card(
+          child: ListTile(
+            leading: const Icon(Icons.receipt_long, color: Color(0xFF0F2B46)),
+            title: Text('${tx.type} (${tx.reference})'),
+            subtitle: Text('${tx.partyName} - ${tx.note}\n${tx.dateTime.toString().substring(0, 16)}'),
+            isThreeLine: true,
+            trailing: Text(
+              '${tx.amount.toStringAsFixed(0)}\n${tx.currency.split(' ').last}',
+              textAlign: TextAlign.end,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+        );
+      },
     );
   }
 }
