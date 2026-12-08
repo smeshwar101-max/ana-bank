@@ -23,10 +23,10 @@ jobs:
         with:
           channel: "stable"
 
-      - name: Ensure Gradle 9.3.1 wrapper
+      - name: Ensure AGP 9.1.1+ compatibility
         run: |
-          for file in $(find . -name "gradle-wrapper.properties"); do
-            sed -i 's|^distributionUrl=.*|distributionUrl=https\://services.gradle.org/distributions/gradle-9.3.1-bin.zip|g' "$file"
+          for gfile in $(find . -path "*/android/*" \( -name "settings.gradle" -o -name "settings.gradle.kts" -o -name "build.gradle" -o -name "build.gradle.kts" -o -name "gradle.properties" -o -name "libs.versions.toml" \)); do
+            sed -i -E 's/(9\.0\.[0-9]+|9\.1\.0)/9.1.1/g' "$gfile"
           done
 
       - name: Locate Flutter project and build APK
