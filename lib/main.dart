@@ -351,7 +351,7 @@ class _VoucherScreenState extends State<VoucherScreen> {
             padding: const pw.EdgeInsets.all(20),
             decoration: pw.BoxDecoration(
               border: pw.Border.all(color: PdfColors.blueGrey800, width: 1.5),
-              borderRadius: pw.Border.circular(8),
+              borderRadius: pw.BorderRadius.circular(8),
             ),
             child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -381,7 +381,7 @@ class _VoucherScreenState extends State<VoucherScreen> {
                       padding: const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       decoration: pw.BoxDecoration(
                         color: PdfColors.blueGrey900,
-                        borderRadius: pw.Border.circular(6),
+                        borderRadius: pw.BorderRadius.circular(6),
                       ),
                       child: pw.Text(
                         'ANA BANK',
