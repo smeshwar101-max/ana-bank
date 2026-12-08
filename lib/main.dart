@@ -53,7 +53,11 @@ const List<String> kRemittanceNetworks = [
   'الاكوع موني',
 ];
 
-const List<String> kCurrencies = ['ريال يمني (YER)', 'ريال سعودي (SAR)', 'دولار أمريكي (USD)'];
+const List<String> kCurrencies = [
+  'ريال يمني (YER)',
+  'ريال سعودي (SAR)',
+  'دولار أمريكي (USD)',
+];
 
 class RemittanceRecord {
   final String code;
@@ -107,24 +111,28 @@ class AccountTransaction {
   });
 }
 
-/// التحقق من الاسم الرباعي بحيث تكون كل فاصلة (، أو ,) تفصل بين اسمين (4 أجزاء إجبارية)
+/// التحقق من أن الاسم رباعي (4 أسماء) مفصولة بمسافات فقط
 String? validateQuadName(String? value, String fieldLabel) {
   if (value == null || value.trim().isEmpty) {
-    return 'يرجى إدخال الاسم الرباعي لـ$fieldLabel مفصولاً بفاصلة (،)';
-  }
-  final normalized = value.replaceAll(',', '،');
-  final rawSegments = normalized.split('،');
-
-  if (rawSegments.length != 4) {
-    return 'يجب كتابة 4 أسماء مفصولة بـ 3 فواصل لـ$fieldLabel (مثال: أحمد، محمد، علي، صالح)';
+    return 'يرجى إدخال اسم $fieldLabel الرباعي';
   }
 
-  for (int i = 0; i < rawSegments.length; i++) {
-    final part = rawSegments[i].trim();
-    if (part.isEmpty || part.length < 2) {
-      return 'الاسم رقم ${i + 1} في حقل $fieldLabel غير مكتمل (حرفان على الأقل)';
+  final parts = value
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((e) => e.isNotEmpty)
+      .toList();
+
+  if (parts.length != 4) {
+    return 'يجب إدخال اسم $fieldLabel رباعياً من 4 أسماء';
+  }
+
+  for (final part in parts) {
+    if (part.length < 2) {
+      return 'كل اسم ضمن اسم $fieldLabel الرباعي يجب أن يتكون من حرفين على الأقل';
     }
   }
+
   return null;
 }
 
@@ -343,7 +351,7 @@ class _VoucherScreenState extends State<VoucherScreen> {
             padding: const pw.EdgeInsets.all(20),
             decoration: pw.BoxDecoration(
               border: pw.Border.all(color: PdfColors.blueGrey800, width: 1.5),
-              borderRadius: pw.BorderRadius.circular(8),
+              borderRadius: pw.Border.circular(8),
             ),
             child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -373,7 +381,7 @@ class _VoucherScreenState extends State<VoucherScreen> {
                       padding: const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       decoration: pw.BoxDecoration(
                         color: PdfColors.blueGrey900,
-                        borderRadius: pw.BorderRadius.circular(6),
+                        borderRadius: pw.Border.circular(6),
                       ),
                       child: pw.Text(
                         'ANA BANK',
@@ -435,7 +443,6 @@ class _VoucherScreenState extends State<VoucherScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // ترويسة السند بشعار ANA BANK
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
@@ -510,7 +517,7 @@ class _VoucherScreenState extends State<VoucherScreen> {
                   TextField(
                     controller: _receiverSignatureCtrl,
                     decoration: const InputDecoration(
-                      labelText: 'مكان توقيع المستلم (اكتب الاسم أو التوقيع)',
+                      labelText: 'مكان توقيع المستلم',
                       prefixIcon: Icon(Icons.draw),
                       border: OutlineInputBorder(),
                     ),
@@ -598,9 +605,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     RemittanceRecord(
       code: '1001',
       network: 'ياه موني',
-      senderName: 'صادق، أحمد، علي، مشوار',
+      senderName: 'صادق أحمد علي مشوار',
       senderPhone: '770000001',
-      receiverName: 'محمد، حسن، سالم، العمري',
+      receiverName: 'محمد حسن سالم العمري',
       receiverPhone: '770000002',
       amount: 50000,
       currency: 'ريال يمني (YER)',
@@ -611,9 +618,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     RemittanceRecord(
       code: '1002',
       network: 'النجم',
-      senderName: 'علي، سعيد، محمد، الحيمي',
+      senderName: 'علي سعيد محمد الحيمي',
       senderPhone: '770000003',
-      receiverName: 'سالم، عبدالله، أحمد، الشرعبي',
+      receiverName: 'سالم عبدالله أحمد الشرعبي',
       receiverPhone: '770000004',
       amount: 120000,
       currency: 'ريال يمني (YER)',
@@ -625,7 +632,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final List<AccountTransaction> _transactions = [];
 
   String _searchQuery = '';
-  String _statusFilter = 'الكل'; // الكل | غير مصروفة | مصروفة
+  String _statusFilter = 'الكل';
 
   void _updateBalance(String currency, double delta) {
     if (currency.contains('YER')) {
@@ -687,7 +694,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 TextFormField(
                   controller: senderName,
                   decoration: const InputDecoration(
-                    labelText: 'اسم المرسل الرباعي (مثال: أحمد، محمد، علي، صالح)',
+                    labelText: 'اسم المرسل الرباعي',
                     border: OutlineInputBorder(),
                   ),
                   validator: (v) => validateQuadName(v, 'المرسل'),
@@ -706,7 +713,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 TextFormField(
                   controller: receiverName,
                   decoration: const InputDecoration(
-                    labelText: 'اسم المستلم الرباعي (مثال: سعيد، حسن، سالم، العمري)',
+                    labelText: 'اسم المستلم الرباعي',
                     border: OutlineInputBorder(),
                   ),
                   validator: (v) => validateQuadName(v, 'المستلم'),
@@ -873,7 +880,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         controller: codeCtrl,
                         keyboardType: TextInputType.number,
                         decoration: const InputDecoration(
-                          labelText: 'رقم الحوالة (مثال: 1001 أو 1002)',
+                          labelText: 'رقم الحوالة',
                           border: OutlineInputBorder(),
                         ),
                       ),
@@ -907,7 +914,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
                 ],
-                // شعار تحذيري عند محاولة صرف حوالة مصروفة من سابق
                 if (found != null && found!.isPaid) ...[
                   const SizedBox(height: 14),
                   Container(
@@ -945,7 +951,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
                 ],
-                // نموذج صرف الحوالة غير المصروفة
                 if (found != null && !found!.isPaid) ...[
                   const SizedBox(height: 12),
                   Card(
@@ -966,13 +971,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   TextFormField(
                     controller: receiverNameCtrl,
                     decoration: const InputDecoration(
-                      labelText: 'اسم المستلم الرباعي (مثال: سعيد، حسن، سالم، العمري)',
+                      labelText: 'اسم المستلم الرباعي',
                       border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'إرفاق وثيقة المستلم (إجباري):',
+                    'إرفاق وثيقة المستلم:',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
@@ -1211,7 +1216,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       MaterialPageRoute(
                         builder: (_) => VoucherScreen(
                           voucher: VoucherData(
-                            title: isDeposit ? 'سند صرف / إيداع حساب عميل' : 'سند صرف / سحب من حساب عميل',
+                            title: isDeposit ? 'سند إيداع إلى حساب عميل' : 'سند سحب من حساب عميل',
                             reference: ref,
                             dateTime: DateTime.now(),
                             fields: isDeposit
@@ -1284,7 +1289,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // بطاقة الأرصدة
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
