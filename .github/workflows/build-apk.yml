@@ -12,14 +12,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.24.5"
+          flutter-version: "3.27.4"
           channel: "stable"
 
-      - name: Fix Android Gradle settings
+      - name: Fix Android Gradle and wrapper
         run: |
+          if [ -f android/gradle/wrapper/gradle-wrapper.properties ]; then
+            sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.11.1-all.zip|g' android/gradle/wrapper/gradle-wrapper.properties
+          fi
           if [ -f android/settings.gradle ]; then
             sed -i 's/id "com.android.application"/id "com.android.application" apply false/g' android/settings.gradle
             sed -i 's/id "org.jetbrains.kotlin.android"/id "org.jetbrains.kotlin.android" apply false/g' android/settings.gradle
@@ -36,3 +45,4 @@ jobs:
         with:
           name: ana-bank-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
