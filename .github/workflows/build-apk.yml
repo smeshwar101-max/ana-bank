@@ -21,14 +21,19 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.29.3"
+          flutter-version: "3.27.4"
           channel: "stable"
 
-      - name: Update Gradle wrapper properties
+      - name: Fix Gradle wrapper and AGP compatibility
         run: |
           for file in $(find . -name "gradle-wrapper.properties"); do
-            sed -i 's|^distributionUrl=.*|distributionUrl=https\://services.gradle.org/distributions/gradle-9.3.1-all.zip|g' "$file"
-            cat "$file"
+            sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.11.1-all.zip|g' "$file"
+          done
+
+          for gfile in $(find . -path "*/android/*" \( -name "settings.gradle" -o -name "settings.gradle.kts" -o -name "build.gradle" -o -name "build.gradle.kts" \)); do
+            sed -i -E 's/(com\.android\.application["'\'']?\s*(version\s*)?["'\'']?)[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9._-]+)?/\18.7.3/g' "$gfile"
+            sed -i -E 's/(com\.android\.library["'\'']?\s*(version\s*)?["'\'']?)[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9._-]+)?/\18.7.3/g' "$gfile"
+            sed -i -E 's/(com\.android:gradle:)[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9._-]+)?/\18.7.3/g' "$gfile"
           done
 
       - name: Locate Flutter project and build APK
@@ -50,4 +55,3 @@ jobs:
         with:
           name: ana-bank-release-apk
           path: "**/outputs/flutter-apk/app-release.apk"
-
