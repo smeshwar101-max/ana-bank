@@ -24,17 +24,23 @@ jobs:
           flutter-version: "3.27.4"
           channel: "stable"
 
-      - name: Fix Gradle wrapper and AGP compatibility
+      - name: Configure Gradle 9.3.1 and Groovy XML support
         run: |
           for file in $(find . -name "gradle-wrapper.properties"); do
-            sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.11.1-all.zip|g' "$file"
+            sed -i 's|^distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-9.3.1-bin.zip|g' "$file"
           done
 
-          for gfile in $(find . -path "*/android/*" \( -name "settings.gradle" -o -name "settings.gradle.kts" -o -name "build.gradle" -o -name "build.gradle.kts" \)); do
-            sed -i -E 's/(com\.android\.application["'\'']?\s*(version\s*)?["'\'']?)[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9._-]+)?/\18.7.3/g' "$gfile"
-            sed -i -E 's/(com\.android\.library["'\'']?\s*(version\s*)?["'\'']?)[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9._-]+)?/\18.7.3/g' "$gfile"
-            sed -i -E 's/(com\.android:gradle:)[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9._-]+)?/\18.7.3/g' "$gfile"
-          done
+          GROOVY_XML_JAR=$(find / -name "groovy-xml-*.jar" 2>/dev/null | head -n 1)
+          if [ -z "$GROOVY_XML_JAR" ]; then
+            mkdir -p /tmp/groovy-xml
+            curl -sSL -o /tmp/groovy-xml/groovy-xml.jar "https://repo1.maven.org/maven2/org/apache/groovy/groovy-xml/4.0.24/groovy-xml-4.0.24.jar"
+            GROOVY_XML_JAR="/tmp/groovy-xml/groovy-xml.jar"
+          fi
+
+          FLUTTER_GRADLE_DIR="$(which flutter | xargs dirname)/../packages/flutter_tools/gradle"
+          if [ -d "$FLUTTER_GRADLE_DIR" ] && [ -f "$GROOVY_XML_JAR" ]; then
+            cp -f "$GROOVY_XML_JAR" "$FLUTTER_GRADLE_DIR/"
+          fi
 
       - name: Locate Flutter project and build APK
         run: |
