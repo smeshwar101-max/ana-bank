@@ -15,7 +15,15 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: "3.24.5"
           channel: "stable"
+
+      - name: Fix Android Gradle settings
+        run: |
+          if [ -f android/settings.gradle ]; then
+            sed -i 's/id "com.android.application"/id "com.android.application" apply false/g' android/settings.gradle
+            sed -i 's/id "org.jetbrains.kotlin.android"/id "org.jetbrains.kotlin.android" apply false/g' android/settings.gradle
+          fi
 
       - name: Get dependencies
         run: flutter pub get
@@ -28,3 +36,4 @@ jobs:
         with:
           name: ana-bank-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
