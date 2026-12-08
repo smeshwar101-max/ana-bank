@@ -1,4 +1,4 @@
-package com.example.testapp_v1
+package com.anabank.app
 
 import io.flutter.embedding.android.FlutterActivity
 
