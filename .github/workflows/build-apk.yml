@@ -18,35 +18,16 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Set up Flutter
+      - name: Set up Flutter (Latest Stable)
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.27.4"
           channel: "stable"
 
-      - name: Configure Gradle 9.3.1 and inject groovy-xml into Gradle buildscript
+      - name: Ensure Gradle 9.3.1 wrapper
         run: |
           for file in $(find . -name "gradle-wrapper.properties"); do
-            sed -i 's|^distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-9.3.1-bin.zip|g' "$file"
+            sed -i 's|^distributionUrl=.*|distributionUrl=https\://services.gradle.org/distributions/gradle-9.3.1-bin.zip|g' "$file"
           done
-
-          mkdir -p "$HOME/.gradle/init.d" /tmp/groovy-xml
-          curl -sSL -o /tmp/groovy-xml/groovy-xml-4.0.24.jar "https://repo1.maven.org/maven2/org/apache/groovy/groovy-xml/4.0.24/groovy-xml-4.0.24.jar"
-
-          cat << 'EOF' > "$HOME/.gradle/init.d/groovy-xml-init.gradle"
-          initscript {
-              dependencies {
-                  classpath files('/tmp/groovy-xml/groovy-xml-4.0.24.jar')
-              }
-          }
-          allprojects {
-              buildscript {
-                  dependencies {
-                      classpath files('/tmp/groovy-xml/groovy-xml-4.0.24.jar')
-                  }
-              }
-          }
-          EOF
 
       - name: Locate Flutter project and build APK
         run: |
@@ -59,6 +40,7 @@ jobs:
           fi
           echo "Using Flutter project directory: $PROJECT_DIR"
           cd "$PROJECT_DIR"
+          flutter --version
           flutter pub get
           flutter build apk --release
 
