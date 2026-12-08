@@ -24,23 +24,29 @@ jobs:
           flutter-version: "3.27.4"
           channel: "stable"
 
-      - name: Configure Gradle 9.3.1 and Groovy XML support
+      - name: Configure Gradle 9.3.1 and inject groovy-xml into Gradle buildscript
         run: |
           for file in $(find . -name "gradle-wrapper.properties"); do
             sed -i 's|^distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-9.3.1-bin.zip|g' "$file"
           done
 
-          GROOVY_XML_JAR=$(find / -name "groovy-xml-*.jar" 2>/dev/null | head -n 1)
-          if [ -z "$GROOVY_XML_JAR" ]; then
-            mkdir -p /tmp/groovy-xml
-            curl -sSL -o /tmp/groovy-xml/groovy-xml.jar "https://repo1.maven.org/maven2/org/apache/groovy/groovy-xml/4.0.24/groovy-xml-4.0.24.jar"
-            GROOVY_XML_JAR="/tmp/groovy-xml/groovy-xml.jar"
-          fi
+          mkdir -p "$HOME/.gradle/init.d" /tmp/groovy-xml
+          curl -sSL -o /tmp/groovy-xml/groovy-xml-4.0.24.jar "https://repo1.maven.org/maven2/org/apache/groovy/groovy-xml/4.0.24/groovy-xml-4.0.24.jar"
 
-          FLUTTER_GRADLE_DIR="$(which flutter | xargs dirname)/../packages/flutter_tools/gradle"
-          if [ -d "$FLUTTER_GRADLE_DIR" ] && [ -f "$GROOVY_XML_JAR" ]; then
-            cp -f "$GROOVY_XML_JAR" "$FLUTTER_GRADLE_DIR/"
-          fi
+          cat << 'EOF' > "$HOME/.gradle/init.d/groovy-xml-init.gradle"
+          initscript {
+              dependencies {
+                  classpath files('/tmp/groovy-xml/groovy-xml-4.0.24.jar')
+              }
+          }
+          allprojects {
+              buildscript {
+                  dependencies {
+                      classpath files('/tmp/groovy-xml/groovy-xml-4.0.24.jar')
+                  }
+              }
+          }
+          EOF
 
       - name: Locate Flutter project and build APK
         run: |
