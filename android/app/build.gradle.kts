@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.testapp_v1"
+    namespace = "com.anabank.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,8 +15,9 @@ android {
     }
 
     defaultConfig {
+resValue("string", "app_name", "Ana Bank")
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.testapp_v1"
+        applicationId = "com.anabank.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
